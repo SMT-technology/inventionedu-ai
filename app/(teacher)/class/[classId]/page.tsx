@@ -14,15 +14,16 @@ const BOARD_LABEL: Record<string, string> = {
 export default async function ClassDetailPage({
   params,
 }: {
-  params: { classId: string };
+  params: Promise<{ classId: string }>;
 }) {
+  const { classId } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/teacher-login");
   if (user.role !== "teacher") redirect("/");
 
   const [klass, classes] = await Promise.all([
     prisma.class.findUnique({
-      where: { id: params.classId },
+      where: { id: classId },
       include: {
         students: {
           include: { areaVisits: true },
