@@ -5,16 +5,19 @@ import { getCurrentUser } from "@/lib/session";
 import { getBoardProfileByType } from "@/lib/boardContext";
 import { isValidArea } from "@/lib/areas";
 
-const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
-const ANTHROPIC_MODEL = "claude-sonnet-4-5";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+// Google이 모델명을 자주 바꿔서 코드에 하드코딩하는 대신 환경변수로 덮어쓸 수 있게 둔다.
+// Google AI Studio(https://aistudio.google.com/)에서 현재 쓸 수 있는 모델 목록을 확인하고,
+// 필요하면 GEMINI_MODEL 환경변수로 바꾼다 (코드 수정/재배포 없이 가능).
+const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
 /**
- * AI 튜터 엔드포인트.
+ * AI 튜터 엔드포인트 (Gemini API, 비용 이유로 Claude 대신 선택).
  * area(board|hw|sw|arm)에 맞는 시스템 프롬프트를 /lib/areaPrompts/{area}.md에서 읽어오고,
  * "board" 영역이 아니면서 학생이 보드를 이미 골랐다면 보드 컨텍스트를 덧붙여 API 요청 본문을 구성한다
  * ("board" 영역 자체는 아직 보드를 고르는 중이라 컨텍스트를 붙이지 않는다).
- * 아직 어떤 AI를 쓸지 정하지 않아 화면에서는 호출하지 않는다 (뼈대만 유지).
- * ANTHROPIC_API_KEY가 없으면 실제 호출은 하지 않고 준비된 요청만 반환한다.
+ * 아직 화면에서는 호출하지 않는다 (뼈대만 유지).
+ * GEMINI_API_KEY가 없으면 실제 호출은 하지 않고 준비된 요청만 반환한다.
  */
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -50,41 +53,41 @@ export async function POST(req: NextRequest) {
     ? `${areaSystemPrompt}\n\n## 현재 보드 컨텍스트\n${boardContext}`
     : areaSystemPrompt;
 
-  const anthropicRequestBody = {
-    model: ANTHROPIC_MODEL,
-    max_tokens: 1024,
-    system: systemPrompt,
-    messages: [{ role: "user", content: message }],
+  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+
+  const geminiRequestBody = {
+    systemInstruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ role: "user", parts: [{ text: message }] }],
+    generationConfig: { maxOutputTokens: 1024 },
   };
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json({
       ok: false,
-      reason: "ANTHROPIC_API_KEY가 설정되지 않았습니다 (.env.local을 확인하세요).",
-      preparedRequest: anthropicRequestBody,
+      reason: "GEMINI_API_KEY가 설정되지 않았습니다 (.env.local을 확인하세요).",
+      preparedRequest: { model, ...geminiRequestBody },
     });
   }
 
-  const anthropicRes = await fetch(ANTHROPIC_API_URL, {
+  const geminiRes = await fetch(`${GEMINI_API_BASE}/${model}:generateContent`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
+      "x-goog-api-key": apiKey,
     },
-    body: JSON.stringify(anthropicRequestBody),
+    body: JSON.stringify(geminiRequestBody),
   });
 
-  if (!anthropicRes.ok) {
-    const errText = await anthropicRes.text();
+  if (!geminiRes.ok) {
+    const errText = await geminiRes.text();
     return NextResponse.json(
-      { ok: false, error: `Claude API 오류: ${errText}` },
-      { status: anthropicRes.status }
+      { ok: false, error: `Gemini API 오류: ${errText}` },
+      { status: geminiRes.status }
     );
   }
 
-  const data = await anthropicRes.json();
+  const data = await geminiRes.json();
   return NextResponse.json({ ok: true, data });
 }
