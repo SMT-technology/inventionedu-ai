@@ -21,7 +21,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
     <AreaPageShell area={meta.key}>
       {meta.key === "board" && (
         <section className="mt-8">
-          <h3 className="mb-4 text-lg font-black text-slate-800">HW 보드 선택</h3>
+          <h3 className="mb-4 text-lg font-black text-foreground">HW 보드 선택</h3>
           <BoardSelector profiles={profiles} currentBoardType={user?.boardType ?? null} />
         </section>
       )}

@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { LogOut } from "lucide-react";
 
-export default function LogoutButton() {
+export default function LogoutButton({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
 
   async function handleLogout() {
@@ -14,11 +15,25 @@ export default function LogoutButton() {
     router.refresh();
   }
 
+  if (compact) {
+    return (
+      <button
+        onClick={handleLogout}
+        aria-label="로그아웃"
+        title="로그아웃"
+        className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+      >
+        <LogOut className="h-4 w-4" />
+      </button>
+    );
+  }
+
   return (
     <button
       onClick={handleLogout}
-      className="border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm hover:border-sky-300 hover:bg-sky-50"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-bold text-muted-foreground shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-600"
     >
+      <LogOut className="h-4 w-4" />
       로그아웃
     </button>
   );

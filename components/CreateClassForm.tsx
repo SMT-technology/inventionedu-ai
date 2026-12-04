@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useClasses } from "@/lib/hooks/useClasses";
 
 export default function CreateClassForm() {
@@ -20,16 +21,17 @@ export default function CreateClassForm() {
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="학급 이름 (예: 3학년 1반)"
-        className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
+        className="rounded-xl border border-border bg-background px-4 py-2.5 text-sm"
       />
       <button
         type="submit"
         disabled={creating || !name.trim()}
-        className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm shadow-primary/20 disabled:opacity-50"
       >
+        <Plus className="h-4 w-4" />
         {creating ? "만드는 중..." : "학급 추가"}
       </button>
-      {error && <span className="text-sm font-medium text-red-600">{error}</span>}
+      {error && <span className="text-sm font-bold text-red-600">{error}</span>}
     </form>
   );
 }

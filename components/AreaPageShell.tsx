@@ -29,11 +29,16 @@ export default async function AreaPageShell({
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <AreaNav studentName={user.name} currentArea={area} />
 
-      <section className="maker-panel mt-6 overflow-hidden rounded-[2rem] p-5 sm:p-8">
-        <div className="border-b border-sky-100 pb-6">
-          <p className="section-kicker mb-2">{meta.icon} 영역</p>
-          <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{meta.title}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">{meta.description}</p>
+      <section className="maker-panel mt-6 overflow-hidden rounded-[1.75rem] p-5 sm:p-8">
+        <div className="flex items-start gap-4 border-b border-border pb-6">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <meta.icon className="h-6 w-6" strokeWidth={2} />
+          </div>
+          <div>
+            <p className="section-kicker mb-1">영역</p>
+            <h2 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">{meta.title}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">{meta.description}</p>
+          </div>
         </div>
 
         {children}
