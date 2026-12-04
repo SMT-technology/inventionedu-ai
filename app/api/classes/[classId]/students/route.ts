@@ -18,13 +18,14 @@ async function requireOwnedClass(classId: string, teacherId: string) {
 }
 
 /** 교사가 학급 명단에 학생을 추가한다 (이름만 입력). */
-export async function POST(req: NextRequest, { params }: { params: { classId: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ classId: string }> }) {
+  const { classId } = await params;
   const user = await getCurrentUser();
   if (!user || user.role !== "teacher") {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const klass = await requireOwnedClass(params.classId, user.id);
+  const klass = await requireOwnedClass(classId, user.id);
   if (!klass) {
     return NextResponse.json({ error: "학급을 찾을 수 없습니다." }, { status: 404 });
   }
@@ -48,13 +49,14 @@ export async function POST(req: NextRequest, { params }: { params: { classId: st
 }
 
 /** 교사가 학급 명단에서 학생을 뺀다. */
-export async function DELETE(req: NextRequest, { params }: { params: { classId: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ classId: string }> }) {
+  const { classId } = await params;
   const user = await getCurrentUser();
   if (!user || user.role !== "teacher") {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const klass = await requireOwnedClass(params.classId, user.id);
+  const klass = await requireOwnedClass(classId, user.id);
   if (!klass) {
     return NextResponse.json({ error: "학급을 찾을 수 없습니다." }, { status: 404 });
   }

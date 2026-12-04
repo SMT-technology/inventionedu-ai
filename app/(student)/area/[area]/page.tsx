@@ -9,9 +9,10 @@ import type { BoardProfile } from "@/lib/boardContext";
 import { getCurrentUser } from "@/lib/session";
 import { getArea, isValidArea } from "@/lib/areas";
 
-export default async function AreaPage({ params }: { params: { area: string } }) {
-  if (!isValidArea(params.area)) notFound();
-  const meta = getArea(params.area)!;
+export default async function AreaPage({ params }: { params: Promise<{ area: string }> }) {
+  const { area } = await params;
+  if (!isValidArea(area)) notFound();
+  const meta = getArea(area)!;
 
   const user = await getCurrentUser();
   const profiles: BoardProfile[] = [arduinoProfile, microbitProfile as unknown as BoardProfile];
