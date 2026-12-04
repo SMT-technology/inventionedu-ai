@@ -24,6 +24,14 @@
 2. 코덱스가 그 위에서 시각적으로 다듬는다 (className, 레이아웃, 아이콘/이미지).
 3. 클로드 코드가 같은 파일을 다시 수정해야 할 때는 `onClick`/`useState`/`fetch`/props 같은 동작 관련 코드만 바꾸고, 코덱스가 입힌 className/마크업은 그대로 보존한다. 애매하면 먼저 물어본다.
 
+## 배포/마이그레이션 원칙
+- `npm run build`는 `next build`만 실행한다 (`prisma migrate deploy`를 build에서 뺐다 — 2026-12-04).
+  Supabase가 일시정지된 상태에서 빌드하면 DB 연결 실패로 배포 자체가 깨지고, 배포가 깨지면
+  keep-alive cron(`/api/health`)도 영영 등록이 안 되는 악순환이 있었다.
+- 스키마가 바뀌면: `prisma migrate diff --from-schema-datamodel <이전> --to-schema-datamodel prisma/schema.prisma --script`로
+  오프라인에서 SQL을 생성해 `prisma/migrations/`에 커밋하고, 그 SQL을 Supabase SQL Editor에서 수동으로 한 번 실행한다
+  (migrate CLI가 DB에 직접 붙을 수 없는 네트워크 제약이 있는 세션이 많아서 이 방식이 기본값이다).
+
 ## Git 작업 원칙
 - 같은 파일을 동시에 건드리지 않는 것이 최우선. 겹치는 파일이 있으면 push 전에 반드시 확인.
 - 다른 쪽(코덱스) 커밋이 이미 브랜치에 있으면 강제로 덮어쓰지 말고 merge로 합친다.
