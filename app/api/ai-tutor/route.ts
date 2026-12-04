@@ -3,15 +3,16 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getCurrentUser } from "@/lib/session";
 import { getBoardProfileByType } from "@/lib/boardContext";
-import { BOARD_STAGE, isValidStage } from "@/lib/stages";
+import { isValidArea } from "@/lib/areas";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_MODEL = "claude-sonnet-4-5";
 
 /**
  * AI 튜터 엔드포인트.
- * stage(1-6)에 맞는 시스템 프롬프트를 /lib/stagePrompts/stage{n}.md에서 읽어오고,
- * 5단계(실행하기)에서는 학생의 보드 컨텍스트를 덧붙여 API 요청 본문을 구성한다.
+ * area(board|hw|sw|arm)에 맞는 시스템 프롬프트를 /lib/areaPrompts/{area}.md에서 읽어오고,
+ * "board" 영역이 아니면서 학생이 보드를 이미 골랐다면 보드 컨텍스트를 덧붙여 API 요청 본문을 구성한다
+ * ("board" 영역 자체는 아직 보드를 고르는 중이라 컨텍스트를 붙이지 않는다).
  * 아직 어떤 AI를 쓸지 정하지 않아 화면에서는 호출하지 않는다 (뼈대만 유지).
  * ANTHROPIC_API_KEY가 없으면 실제 호출은 하지 않고 준비된 요청만 반환한다.
  */
@@ -22,25 +23,20 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => null);
-  const stage = Number(body?.stage);
+  const area = body?.area as string | undefined;
   const message = body?.message as string | undefined;
 
-  if (!isValidStage(stage) || !message) {
+  if (!area || !isValidArea(area) || !message) {
     return NextResponse.json(
-      { error: "stage(1-6)와 message가 필요합니다." },
+      { error: "area(board|hw|sw|arm)와 message가 필요합니다." },
       { status: 400 }
     );
   }
 
-  const promptPath = path.join(
-    process.cwd(),
-    "lib",
-    "stagePrompts",
-    `stage${stage}.md`
-  );
-  const stageSystemPrompt = await fs.readFile(promptPath, "utf-8");
+  const promptPath = path.join(process.cwd(), "lib", "areaPrompts", `${area}.md`);
+  const areaSystemPrompt = await fs.readFile(promptPath, "utf-8");
 
-  const boardProfile = stage === BOARD_STAGE ? getBoardProfileByType(user.boardType) : null;
+  const boardProfile = area !== "board" ? getBoardProfileByType(user.boardType) : null;
   const boardContext = boardProfile
     ? [
         `현재 학생이 사용 중인 보드: ${boardProfile.displayName}`,
@@ -51,8 +47,8 @@ export async function POST(req: NextRequest) {
     : null;
 
   const systemPrompt = boardContext
-    ? `${stageSystemPrompt}\n\n## 현재 보드 컨텍스트\n${boardContext}`
-    : stageSystemPrompt;
+    ? `${areaSystemPrompt}\n\n## 현재 보드 컨텍스트\n${boardContext}`
+    : areaSystemPrompt;
 
   const anthropicRequestBody = {
     model: ANTHROPIC_MODEL,

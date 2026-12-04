@@ -9,17 +9,17 @@ import { useSubmissions } from "@/lib/hooks/useSubmissions";
  * component only renders it, so the markup/styling can be swapped freely.
  */
 export default function SubmissionBoard({
-  stage,
+  area,
   entryLabel,
   titlePlaceholder,
   contentPlaceholder,
 }: {
-  stage: number;
+  area: string;
   entryLabel: string;
   titlePlaceholder?: string;
   contentPlaceholder?: string;
 }) {
-  const { submissions, loading, error, addSubmission, removeSubmission } = useSubmissions(stage);
+  const { submissions, loading, error, addSubmission, removeSubmission } = useSubmissions(area);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
