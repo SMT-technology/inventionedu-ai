@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Sparkles, Trash2, Loader2 } from "lucide-react";
 import { useSubmissions } from "@/lib/hooks/useSubmissions";
 
 /**
- * Presentational board for one stage's entries (idea-board cards for stage 1,
- * journal entries for stage 2). All data logic lives in useSubmissions — this
- * component only renders it, so the markup/styling can be swapped freely.
+ * Presentational board for one area's entries. All data logic lives in
+ * useSubmissions — this component only renders it.
  */
 export default function SubmissionBoard({
   area,
@@ -44,72 +44,79 @@ export default function SubmissionBoard({
     <div className="mt-8 flex flex-col gap-6">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-3 rounded-3xl border border-sky-100 bg-gradient-to-br from-sky-50/90 to-amber-50/70 p-5 sm:p-6"
+        className="flex flex-col gap-3 rounded-3xl border border-border bg-gradient-to-br from-primary/5 to-accent/5 p-5 sm:p-6"
       >
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={titlePlaceholder ?? `${entryLabel} 제목`}
-          className="rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm shadow-sm"
+          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm shadow-sm"
         />
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           placeholder={contentPlaceholder ?? `${entryLabel} 내용을 적어보세요`}
           rows={3}
-          className="rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm shadow-sm"
+          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm shadow-sm"
         />
         <input
           value={imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
           placeholder="사진 URL (선택)"
-          className="rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm shadow-sm"
+          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm shadow-sm"
         />
         <button
           type="submit"
           disabled={submitting || !title.trim() || !content.trim()}
-          className="self-start bg-sky-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-sky-200 hover:bg-sky-700 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 self-start rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 disabled:opacity-50"
         >
-          {submitting ? "저장 중..." : `✨ ${entryLabel} 추가하기`}
+          <Sparkles className="h-4 w-4" />
+          {submitting ? "저장 중..." : `${entryLabel} 추가하기`}
         </button>
       </form>
 
       {error && (
-        <p className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">⚠️ {error}</p>
+        <p className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p>
       )}
 
       {loading ? (
-        <p className="py-6 text-center text-sm font-medium text-sky-600">⚙️ 기록을 불러오는 중...</p>
+        <p className="flex items-center justify-center gap-2 py-6 text-sm font-bold text-primary">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          기록을 불러오는 중...
+        </p>
       ) : submissions.length === 0 ? (
-        <p className="rounded-2xl border-2 border-dashed border-sky-200 bg-white/60 py-8 text-center text-sm text-slate-400">💡 아직 등록된 {entryLabel}이(가) 없습니다. 첫 기록을 남겨보세요!</p>
+        <p className="rounded-2xl border-2 border-dashed border-border bg-card/60 py-8 text-center text-sm text-muted-foreground">
+          아직 등록된 {entryLabel}이(가) 없습니다. 첫 기록을 남겨보세요!
+        </p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {submissions.map((s) => (
             <li key={s.id} className="idea-card p-5">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold">{s.title}</h3>
+                <h3 className="font-bold text-foreground">{s.title}</h3>
                 <button
                   onClick={() => removeSubmission(s.id)}
-                  className="!min-h-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-400 hover:bg-red-50 hover:text-red-500"
+                  aria-label="삭제"
+                  className="!min-h-0 rounded-lg p-1.5 text-muted-foreground hover:bg-red-50 hover:text-red-500"
                 >
-                  삭제
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{s.content}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground/80">{s.content}</p>
               {s.imageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={s.imageUrl}
                   alt={s.title}
-                  className="mt-3 max-h-48 w-full rounded-xl border border-sky-100 object-cover"
+                  className="mt-3 max-h-48 w-full rounded-xl border border-border object-cover"
                 />
               )}
               {s.feedback && (
-                <p className="mt-3 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-                  🧑‍🏫 선생님 피드백: {s.feedback}
+                <p className="mt-3 rounded-xl border border-warm/20 bg-warm/10 px-3 py-2 text-xs leading-5 text-amber-900">
+                  선생님 피드백: {s.feedback}
                 </p>
               )}
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {new Date(s.createdAt).toLocaleString("ko-KR")}
               </p>
             </li>

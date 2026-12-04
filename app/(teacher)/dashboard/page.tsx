@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Users, KeyRound, ArrowRight, Activity, School } from "lucide-react";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import LogoutButton from "@/components/LogoutButton";
+import TeacherShell from "@/components/TeacherShell";
 import CreateClassForm from "@/components/CreateClassForm";
 import { getArea } from "@/lib/areas";
 
@@ -29,62 +30,90 @@ export default async function TeacherDashboardPage() {
     include: { user: { select: { name: true, boardType: true, class: { select: { name: true } } } } },
   });
 
+  const totalStudents = classes.reduce((sum, c) => sum + c.students.length, 0);
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="maker-panel mb-7 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] p-6 sm:p-8">
-        <div>
-          <p className="section-kicker">로봇교육 랩 · 교사</p>
-          <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">{user.name}님의 대시보드</h1>
-        </div>
-        <LogoutButton />
+    <TeacherShell teacherName={user.name} classes={classes}>
+      <div className="mb-7 hidden lg:block">
+        <p className="section-kicker">로봇교육 랩 · 교사</p>
+        <h1 className="mt-1 text-2xl font-black text-foreground sm:text-3xl">{user.name}님의 대시보드</h1>
       </div>
 
-      <section className="idea-card mb-7 p-6">
-        <h2 className="mb-3 text-lg font-black text-slate-800">내 학급</h2>
+      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+        <div className="idea-card flex items-center gap-4 p-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <School className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-2xl font-black text-foreground">{classes.length}</p>
+            <p className="text-sm text-muted-foreground">운영 중인 학급</p>
+          </div>
+        </div>
+        <div className="idea-card flex items-center gap-4 p-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <Users className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-2xl font-black text-foreground">{totalStudents}</p>
+            <p className="text-sm text-muted-foreground">전체 학생 수</p>
+          </div>
+        </div>
+      </div>
+
+      <section className="idea-card mb-6 p-6">
+        <h2 className="mb-3 text-lg font-black text-foreground">내 학급</h2>
         <CreateClassForm />
 
         {classes.length === 0 ? (
-          <p className="mt-6 rounded-3xl border-2 border-dashed border-sky-200 bg-white/70 py-12 text-center text-sm text-slate-500">
+          <p className="mt-6 rounded-3xl border-2 border-dashed border-border bg-muted/50 py-12 text-center text-sm text-muted-foreground">
             아직 생성된 학급이 없습니다.
           </p>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {classes.map((c) => (
-              <div key={c.id} className="rounded-2xl border border-sky-100 bg-white p-5">
+              <Link
+                key={c.id}
+                href={`/class/${c.id}`}
+                className="group rounded-2xl border border-border bg-background p-5 hover:border-primary/30"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-lg font-black text-slate-800">{c.name}</h3>
-                  <Link
-                    href={`/class/${c.id}`}
-                    className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700"
-                  >
-                    반 상세 보기 →
-                  </Link>
+                  <h3 className="text-lg font-black text-foreground">{c.name}</h3>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                 </div>
-                <p className="mt-2 text-sm font-medium text-slate-600">학생 수: {c.students.length}명</p>
-                <p className="mt-1 text-sm font-medium text-slate-500">
-                  학급코드: <span className="font-mono font-bold tracking-widest">{c.joinCode}</span>
-                </p>
-              </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5" />
+                    {c.students.length}명
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono font-bold tracking-widest text-foreground">
+                    <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
+                    {c.joinCode}
+                  </span>
+                </div>
+              </Link>
             ))}
           </div>
         )}
       </section>
 
       <section className="idea-card p-6">
-        <h2 className="mb-3 text-lg font-black text-slate-800">최근 활동</h2>
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-black text-foreground">
+          <Activity className="h-5 w-5 text-primary" />
+          최근 활동
+        </h2>
         {recentSubmissions.length === 0 ? (
-          <p className="rounded-3xl border-2 border-dashed border-sky-200 bg-white/70 py-10 text-center text-sm text-slate-500">
+          <p className="rounded-3xl border-2 border-dashed border-border bg-muted/50 py-10 text-center text-sm text-muted-foreground">
             아직 학생들이 남긴 기록이 없습니다.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
             {recentSubmissions.map((s) => (
-              <li key={s.id} className="rounded-xl border border-sky-50 bg-white px-4 py-3 text-sm">
-                <span className="font-bold text-slate-800">{s.user.name}</span>
-                <span className="text-slate-400"> · {s.user.class?.name ?? "반 미배정"} · </span>
-                <span className="font-medium text-sky-700">{getArea(s.area)?.title ?? s.area}</span>
-                <p className="mt-1 text-slate-600">{s.title}</p>
-                <p className="mt-1 text-xs text-slate-400">
+              <li key={s.id} className="rounded-xl border border-border bg-background px-4 py-3 text-sm">
+                <span className="font-bold text-foreground">{s.user.name}</span>
+                <span className="text-muted-foreground"> · {s.user.class?.name ?? "반 미배정"} · </span>
+                <span className="font-bold text-primary">{getArea(s.area)?.title ?? s.area}</span>
+                <p className="mt-1 text-foreground/80">{s.title}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
                   {new Date(s.createdAt).toLocaleString("ko-KR")}
                   {s.user.boardType && ` · ${BOARD_LABEL[s.user.boardType] ?? s.user.boardType}`}
                 </p>
@@ -93,6 +122,6 @@ export default async function TeacherDashboardPage() {
           </ul>
         )}
       </section>
-    </main>
+    </TeacherShell>
   );
 }
