@@ -21,7 +21,7 @@ export async function getCurrentUser() {
     if (teacher) return teacher;
   }
 
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const userId = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!userId) return null;
 
