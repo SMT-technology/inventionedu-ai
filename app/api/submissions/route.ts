@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { STAGE_NUMBERS as VALID_STAGES } from "@/lib/stages";
+import { isValidArea } from "@/lib/areas";
 
 /**
- * Submission = one record card a student writes in a stage (발견한 문제, 아이디어,
- * 제작 기록 등) — a user can have many per stage, unlike Progress which is one
- * row per (user, stage).
+ * Submission = one record card a student writes in an area (탐색 기록, 코드 기록,
+ * 실험 기록 등) — a user can have many per area.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -15,15 +14,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const stageParam = req.nextUrl.searchParams.get("stage");
-    const stage = stageParam ? Number(stageParam) : undefined;
+    const area = req.nextUrl.searchParams.get("area") ?? undefined;
 
-    if (stage !== undefined && !VALID_STAGES.includes(stage)) {
-      return NextResponse.json({ error: `stage must be one of ${VALID_STAGES.join(", ")}` }, { status: 400 });
+    if (area !== undefined && !isValidArea(area)) {
+      return NextResponse.json({ error: "유효하지 않은 area입니다." }, { status: 400 });
     }
 
     const submissions = await prisma.submission.findMany({
-      where: { userId: user.id, ...(stage !== undefined ? { stage } : {}) },
+      where: { userId: user.id, ...(area !== undefined ? { area } : {}) },
       orderBy: { createdAt: "desc" },
     });
 
@@ -42,20 +40,20 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => null);
-    const stage = Number(body?.stage);
+    const area = typeof body?.area === "string" ? body.area : "";
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const content = typeof body?.content === "string" ? body.content.trim() : "";
     const imageUrl = typeof body?.imageUrl === "string" && body.imageUrl.trim() ? body.imageUrl.trim() : null;
 
-    if (!VALID_STAGES.includes(stage)) {
-      return NextResponse.json({ error: `stage must be one of ${VALID_STAGES.join(", ")}` }, { status: 400 });
+    if (!isValidArea(area)) {
+      return NextResponse.json({ error: "유효하지 않은 area입니다." }, { status: 400 });
     }
     if (!title || !content) {
       return NextResponse.json({ error: "title과 content는 필수입니다." }, { status: 400 });
     }
 
     const submission = await prisma.submission.create({
-      data: { userId: user.id, stage, title, content, imageUrl },
+      data: { userId: user.id, area, title, content, imageUrl },
     });
 
     return NextResponse.json({ submission }, { status: 201 });

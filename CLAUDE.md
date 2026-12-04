@@ -5,14 +5,31 @@
 화면이 어떻게 보이는지(디자인 역할)는 코덱스가 담당한다.
 
 ## 앱 개요
-중학생(1~3학년) 발명 문제해결 6단계를 돕는 웹앱 "발명 메이커 랩". 단계 정의는 `lib/stages.ts` 한 곳에서 관리한다.
+중학생(1~3학년) 로봇교육 웹앱. 2026-12-04부터 "6단계 발명교육" 구성을 버리고 **자유 메뉴형**으로 전환했다:
+보드 선택 / HW 탐색(센서·배선) / SW(코드·시뮬레이터) / 로봇팔 실험(슬라이더로 관절 각도 조절하는 시각적
+2D/3D 시뮬레이터, 물리엔진 없음) 4개 영역을 순서 없이 자유롭게 드나든다. 영역 정의는 `lib/areas.ts` 한 곳에서
+관리한다. 교사용 학급 관리는 학생 화면과 완전히 분리된 별도 영역이다 (모니터링 전용 — 교사가 과제를 만들어
+배포하지는 않음).
 논문(설계·개발연구)의 개발 산출물이므로, 기능을 바꿀 때마다 `DEVLOG.md`에 무엇을·왜·어떻게 확인했는지 한 줄 남긴다.
+
+## 인증 구조 (2026-12-04 도입)
+- **교사**: 실제 Google OAuth (next-auth, `lib/auth.ts`). 가입 절차 없이 로그인하지만, 로그인 중인 Google
+  이메일이 이미 `User.role = "teacher"`로 등록돼 있어야 통과한다 ("초대된 계정만"). 새 교사를 등록하려면
+  코드에 이메일을 적지 말고 `POST /api/admin/teachers` (헤더 `x-admin-secret` = `ADMIN_SECRET` 환경변수)를
+  호출한다.
+- **학생**: 비밀번호 없음. 랜딩 페이지에서 학급코드(6자리, `Class.joinCode`) 입력 → 그 학급 명단에서 이름
+  선택 → `lib/session.ts`의 더미 쿠키 발급. 학급 코드와 명단은 교사가 학급 관리 화면에서 만든다.
+- `lib/session.ts`의 `getCurrentUser()`가 두 방식을 모두 흡수해서 같은 모양의 User를 돌려주므로, 이미 이
+  함수를 쓰는 코드는 교사/학생 구분 없이 그대로 쓰면 된다.
+- 필요한 환경변수: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`,
+  `ADMIN_SECRET` (`.env.local.example` 참고). Google Cloud Console에서 OAuth 클라이언트를 만들 때 승인된
+  리디렉션 URI는 `https://<배포 도메인>/api/auth/callback/google`.
 
 ## 클로드 코드가 다루는 영역
 - `app/api/**` — API 라우트
 - `lib/**` — DB 클라이언트, 세션, 보드 프로파일 헬퍼, 데이터 훅(`lib/hooks/**`)
 - `prisma/**` — 스키마, 마이그레이션, 시드
-- `board-profiles/**` — 5단계(실행하기) HW 보드 정보
+- `board-profiles/**` — "보드 선택" 영역 HW 보드 정보
 
 ## 클로드 코드가 손대지 않는 영역
 - `app/globals.css`, `tailwind.config.ts` — 전역 스타일/디자인 토큰은 코덱스 담당

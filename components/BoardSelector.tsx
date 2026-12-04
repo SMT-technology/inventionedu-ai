@@ -73,7 +73,7 @@ export default function BoardSelector({
                 {submittingId === profile.boardId
                   ? "선택 중..."
                   : selected
-                  ? "선택됨 (계속하기)"
+                  ? "선택됨"
                   : "이 보드 선택하기"}
               </button>
             </div>

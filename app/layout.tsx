@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "발명 메이커 랩",
-  description: "중학생 발명 문제해결 6단계를 돕는 웹앱",
+  title: "로봇교육 랩",
+  description: "중학생 로봇교육(보드 선택·HW 탐색·SW 시뮬레이터·로봇팔 실험)과 학급 관리를 돕는 웹앱",
 };
 
 export default function RootLayout({

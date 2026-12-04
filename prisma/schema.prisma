@@ -1,4 +1,4 @@
-// Prisma schema for the 발명 메이커 랩 (invention education) app
+// Prisma schema for the 로봇교육 웹앱 (자유 메뉴형 보드/HW/SW/로봇팔 + 학급관리)
 // Note: enum-like fields are typed as String (documented via comments below)
 // so the same schema stays portable if the DB provider ever changes again.
 
@@ -13,7 +13,10 @@ generator client {
 }
 
 /// role: "teacher" | "student"
-/// boardType: "arduino" | "microbit" | null — 5단계(실행하기)에서만 선택
+/// boardType: "arduino" | "microbit" | null — "보드 선택" 영역에서 고른다
+/// 교사는 Google OAuth로 로그인한다 (lib/auth.ts) — 이 때 가입 없이 로그인이 통과되려면
+/// 이 User row가 role="teacher"로 미리 등록(초대)돼 있어야 한다 (app/api/admin/teachers).
+/// 학생은 비밀번호 없이 학급 코드 + 명단에서 이름 선택으로 들어온다 (dummy 쿠키 세션 유지).
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -23,42 +26,46 @@ model User {
   boardType String?
   createdAt DateTime @default(now())
 
-  class       Class?       @relation(fields: [classId], references: [id])
-  progress    Progress[]
-  submissions Submission[]
-  taughtClasses Class[]    @relation("ClassTeacher")
+  class         Class?       @relation(fields: [classId], references: [id])
+  areaVisits    AreaVisit[]
+  submissions   Submission[]
+  taughtClasses Class[]      @relation("ClassTeacher")
 }
 
+/// joinCode: 학생이 입장할 때 입력하는 6자리 코드 (유일값)
 model Class {
   id        String   @id @default(cuid())
   teacherId String
   name      String
+  joinCode  String   @unique
   createdAt DateTime @default(now())
 
   teacher  User   @relation("ClassTeacher", fields: [teacherId], references: [id])
   students User[]
 }
 
-/// stage: 1~6 (발명 문제해결 6단계, lib/stages.ts)
-/// status: "not_started" | "in_progress" | "done"
-model Progress {
-  id        String   @id @default(cuid())
-  userId    String
-  stage     Int
-  status    String   @default("not_started")
-  updatedAt DateTime @updatedAt
+/// area: "board" | "hw" | "sw" | "arm" (lib/areas.ts)
+/// 학생이 해당 영역 페이지를 열 때마다 upsert — 교사 대시보드의 "방문 여부/최근 활동"용.
+/// 자유 메뉴형이라 순서·완료 상태 개념은 두지 않고 방문 사실만 집계한다.
+model AreaVisit {
+  id             String   @id @default(cuid())
+  userId         String
+  area           String
+  visitCount     Int      @default(1)
+  firstVisitedAt DateTime @default(now())
+  lastVisitedAt  DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id])
 
-  @@unique([userId, stage])
+  @@unique([userId, area])
 }
 
-/// stage: 1~6 (lib/stages.ts)
-/// One row = one record card in a stage (발견한 문제, 아이디어, 제작 기록 등); many per stage.
+/// area: "board" | "hw" | "sw" | "arm" (lib/areas.ts)
+/// 한 영역에 여러 기록 카드를 남길 수 있다 (탐색 메모, 제작 기록 등).
 model Submission {
   id        String   @id @default(cuid())
   userId    String
-  stage     Int
+  area      String
   title     String
   content   String
   imageUrl  String?

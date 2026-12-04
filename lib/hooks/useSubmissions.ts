@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 export type Submission = {
   id: string;
   userId: string;
-  stage: number;
+  area: string;
   title: string;
   content: string;
   imageUrl: string | null;
@@ -14,11 +14,11 @@ export type Submission = {
 };
 
 /**
- * Data layer for each stage's record cards (SubmissionBoard).
+ * Data layer for each area's record cards (SubmissionBoard).
  * Kept separate from presentation so the UI can be restyled without touching
  * fetch/error/loading logic.
  */
-export function useSubmissions(stage: number) {
+export function useSubmissions(area: string) {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function useSubmissions(stage: number) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/submissions?stage=${stage}`);
+      const res = await fetch(`/api/submissions?area=${area}`);
       if (!res.ok) throw new Error("목록을 불러오지 못했습니다.");
       const data = await res.json();
       setSubmissions(data.submissions ?? []);
@@ -36,7 +36,7 @@ export function useSubmissions(stage: number) {
     } finally {
       setLoading(false);
     }
-  }, [stage]);
+  }, [area]);
 
   useEffect(() => {
     refresh();
@@ -48,7 +48,7 @@ export function useSubmissions(stage: number) {
         const res = await fetch("/api/submissions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ stage, ...input }),
+          body: JSON.stringify({ area, ...input }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
@@ -61,7 +61,7 @@ export function useSubmissions(stage: number) {
         return false;
       }
     },
-    [stage, refresh]
+    [area, refresh]
   );
 
   const removeSubmission = useCallback(async (id: string) => {

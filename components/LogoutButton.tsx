@@ -1,13 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 export default function LogoutButton() {
   const router = useRouter();
 
   async function handleLogout() {
+    // 교사(next-auth)/학생(더미 쿠키) 중 무엇으로 로그인했는지 모르니 둘 다 정리한다.
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    await signOut({ redirect: false });
+    router.push("/");
     router.refresh();
   }
 
